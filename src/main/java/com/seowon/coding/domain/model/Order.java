@@ -76,4 +76,50 @@ public class Order {
     public enum OrderStatus {
         PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED
     }
+
+    // 고객 확인
+    public static void validateCustomer(String customerName, String customerEmail) {
+        if (customerName == null || customerEmail == null) {
+            throw new IllegalArgumentException("customer info required");
+        }
+    }
+
+    // 주문 생성
+    public static Order create (String customerName, String customerEmail) {
+        validateCustomer(customerName, customerEmail);
+
+        return Order.builder()
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .status(Order.OrderStatus.PENDING)
+                .orderDate(LocalDateTime.now())
+                .items(new ArrayList<>())
+                .totalAmount(BigDecimal.ZERO)
+                .build();
+    }
+
+    public BigDecimal calShipping(BigDecimal subTotal) {
+        return subTotal.compareTo(new BigDecimal("100.00")) >= 0 ? BigDecimal.ZERO : new BigDecimal("5.00");
+    }
+
+    public BigDecimal calDiscount (String couponCode) {
+        if (couponCode != null && couponCode.startsWith("SALE")) {
+            return new BigDecimal("10.00");
+        }
+        return BigDecimal.ZERO;
+    }
+
+    public BigDecimal calSubTotal() {
+        return items.stream()
+                .map(OrderItem::getSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public void calTotal(String couponCode) {
+        BigDecimal calSubTotal = calSubTotal();
+        BigDecimal shipping = calShipping(calSubTotal);
+        BigDecimal discount = calDiscount(couponCode);
+
+        this.totalAmount = calSubTotal.add(shipping).subtract(discount);
+    }
 }

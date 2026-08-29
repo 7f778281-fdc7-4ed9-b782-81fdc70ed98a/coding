@@ -42,6 +42,10 @@ public class Product {
     }
     
     public void decreaseStock(int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("quantity must be positive: " + quantity);
+        }
+
         if (quantity > stockQuantity) {
             throw new IllegalArgumentException("Not enough stock available");
         }
