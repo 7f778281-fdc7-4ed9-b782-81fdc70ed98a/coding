@@ -68,7 +68,35 @@ public class OrderService {
      * placeOrder 메소드의 시그니처는 변경하지 않은 채 구현하세요.
      */
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
-        return null;
+        validateProductRequest(productIds, quantities);
+
+        Order order = Order.createPending(customerName, customerEmail);
+
+        for(int i=0;i<productIds.size();i++) {
+            Long productId = productIds.get(i);
+            Integer quantity = quantities.get(i);
+
+            if(productIds == null) {
+                throw new IllegalArgumentException("productId not null");
+            }
+
+            if(quantity == null || quantity <=0) {
+                throw new IllegalArgumentException("quantity <= 0");
+            }
+
+            Product product = productRepository.findById(productId).orElseThrow(()
+            -> new IllegalArgumentException("product size check"));
+
+            order.addProduct(product, quantity);
+        }
+
+        return orderRepository.save(order);
+    }
+
+    private void validateProductRequest(List<Long> productIds, List<Integer> quantities) {
+        if(productIds == null || productIds.isEmpty() || quantities == null || productIds.size() != quantities.size()) {
+            throw new IllegalArgumentException("product size check");
+        }
     }
 
     /**
