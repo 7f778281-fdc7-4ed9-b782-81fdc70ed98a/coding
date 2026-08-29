@@ -16,7 +16,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findByCategory(String category);
     
     List<Product> findByNameContainingIgnoreCase(String name);
-    
+
     List<Product> findByStockQuantityGreaterThan(int minStock);
 
     @Query("SELECT p FROM Product p WHERE p.id = :productId")

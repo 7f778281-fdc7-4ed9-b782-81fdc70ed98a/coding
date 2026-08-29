@@ -1,6 +1,8 @@
 package com.seowon.coding.controller;
 
+import com.seowon.coding.domain.dto.CreateOrderRequestDTO;
 import com.seowon.coding.domain.model.Order;
+import com.seowon.coding.service.OrderProduct;
 import com.seowon.coding.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -66,5 +68,14 @@ public class OrderController {
      *   ]
      * }
      */
-    //
+
+    @PostMapping("")
+    public ResponseEntity<Long> createOrder(@RequestBody CreateOrderRequestDTO requestDTO) {
+        List<OrderProduct> products = requestDTO.getProducts();
+        List<Long> productIds = products.stream().map(OrderProduct::getProductId).toList();
+        List<Integer> quantities = products.stream().map(OrderProduct::getQuantity).toList();
+        Order order = orderService.placeOrder(requestDTO.getCustomerName(), requestDTO.getCustomerEmail(), productIds, quantities);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(order.getId());
+    }
 }
