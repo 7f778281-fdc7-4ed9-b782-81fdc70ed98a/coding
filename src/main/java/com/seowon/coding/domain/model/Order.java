@@ -76,4 +76,42 @@ public class Order {
     public enum OrderStatus {
         PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED
     }
+
+    public static Order createPending(String customerName, String customerEmail) {
+
+        if(customerName == null || customerName.isBlank() || customerEmail == null || customerEmail.isBlank()) {
+            throw new IllegalArgumentException("customer info required");
+        }
+        return  Order.builder()
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .status(OrderStatus.PENDING)
+                .orderDate(LocalDateTime.now())
+                .items(new ArrayList<>())
+                .totalAmount(BigDecimal.ZERO)
+                .build();
+    }
+
+    public void addProduct(Product product, int quantity) {
+        if(product == null) {
+            throw new IllegalArgumentException("product info required");
+        }
+
+        if(product.getPrice() == null) {
+            throw new IllegalArgumentException("product price info required");
+        }
+
+        product.decreaseStock(quantity);
+
+        addItem(OrderItem.builder()
+                .product(product)
+                .quantity(quantity)
+                .price(product.getPrice())
+                .build());
+
+
+
+
+    }
+
 }
