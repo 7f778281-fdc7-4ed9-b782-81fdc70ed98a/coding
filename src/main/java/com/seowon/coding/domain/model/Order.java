@@ -37,7 +37,12 @@ public class Order {
     private List<OrderItem> items = new ArrayList<>();
     
     private BigDecimal totalAmount;
-    
+
+    private static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("100.00");
+
+    private static final BigDecimal SHIPPING_FEE = new BigDecimal("5.00");
+
+    private static final BigDecimal SALE_DISCOUNT = new BigDecimal("10.00");
     // Business logic
     public void addItem(OrderItem item) {
         items.add(item);
@@ -111,6 +116,25 @@ public class Order {
 
 
 
+
+    }
+
+    public void checkout(String couponCode) {
+        if(items == null || items.isEmpty()) {
+            throw new IllegalArgumentException("order items required");
+        }
+
+        BigDecimal subtotal = items.stream()
+                .map(OrderItem::getSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal shipping = subtotal.compareTo((FREE_SHIPPING_THRESHOLD) ) >= 0 ? BigDecimal.ZERO : SHIPPING_FEE;
+
+        BigDecimal discount = couponCode != null && couponCode.startsWith("SALE") ? SALE_DISCOUNT : BigDecimal.ZERO;
+
+        this.totalAmount = subtotal.add(shipping).subtract(discount);
+
+        markAsProcessing();
 
     }
 
