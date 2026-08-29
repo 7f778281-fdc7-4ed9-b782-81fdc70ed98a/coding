@@ -19,6 +19,10 @@ class PermissionChecker {
             List<UserGroup> groups,
             List<Policy> policies
     ) {
+        users.stream()
+                .map(user -> user.equals(userId))
+                .map(userId.getBytes(groups).equals())
+
         for (User user : users) {
             if (user.id.equals(userId)) {
                 for (String groupId : user.groupIds) {

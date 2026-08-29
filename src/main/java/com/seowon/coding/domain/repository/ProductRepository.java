@@ -2,6 +2,7 @@ package com.seowon.coding.domain.repository;
 
 import com.seowon.coding.domain.model.Product;
 import jakarta.persistence.LockModeType;
+import org.apache.ibatis.annotations.Select;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -21,4 +22,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("SELECT p FROM Product p WHERE p.id = :productId")
     Optional<Product> findByIdWithLock(Long productId);
+
+    @Select("SELECT p From Product p WHERE p.category = :category")
+    List<Product> findProductsByCategory(String category);
 }

@@ -68,7 +68,15 @@ public class OrderService {
      * placeOrder 메소드의 시그니처는 변경하지 않은 채 구현하세요.
      */
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
-        return null;
+        Order order = Order.builder()
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .items(new ArrayList<>())
+                .status(Order.OrderStatus.PENDING)
+                .orderDate(LocalDateTime.now())
+                .totalAmount(BigDecimal.ZERO)
+                .build();
+        return orderRepository.save(order);
     }
 
     /**

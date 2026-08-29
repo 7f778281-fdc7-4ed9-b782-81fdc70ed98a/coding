@@ -55,6 +55,9 @@ public class ProductService {
      */
     @Transactional(readOnly = true)
     public List<Product> findProductsByCategory(String category) {
+        if(productRepository.findProductsByCategory(category) == null){
+            throw new RuntimeException("카테고리 없음");
+        }
         return List.of();
     }
 
