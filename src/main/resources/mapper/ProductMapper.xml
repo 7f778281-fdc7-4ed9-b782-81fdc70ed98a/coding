@@ -23,6 +23,21 @@
         FROM product
     </select>
 
+    <select id="findByCategory" resultMap="ProductResultMap">
+        SELECT id, name, description, price, stock_quantity, category
+        FROM product
+        WHERE category = #{category}
+    </select>
+
+    <select id="findByIdIn" resultMap="ProductResultMap">
+        SELECT id, name, description, price, stock_quantity, category
+        FROM product
+        WHERE id in
+        <foreach collection="arrShopList" item="ids" index="index" open="(" close=")" separator=",">
+            #{ids}
+        </foreach>
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO product (name, description, price, stock_quantity, category)
         VALUES (#{name}, #{description}, #{price}, #{stockQuantity}, #{category})

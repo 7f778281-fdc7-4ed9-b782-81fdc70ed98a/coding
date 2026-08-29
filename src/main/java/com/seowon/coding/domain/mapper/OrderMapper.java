@@ -31,6 +31,7 @@ public interface OrderMapper {
     boolean existsById(@Param("id") Long id);
 
     // TODO #3 등에서 필요 시:
-    //   List<Order> findByCustomerEmail(@Param("email") String email);
-    //   List<Order> findByStatus(@Param("status") Order.OrderStatus status);
+    List<Order> findByCustomerEmail(@Param("email") String email);
+
+     List<Order> findByStatus(@Param("status") Order.OrderStatus status);
 }

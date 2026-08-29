@@ -1,5 +1,6 @@
 package com.seowon.coding.service;
 
+import com.seowon.coding.domain.dto.CreateOrderResponseDTO;
 import com.seowon.coding.domain.model.Order;
 import com.seowon.coding.domain.model.OrderItem;
 import com.seowon.coding.domain.model.ProcessingStatus;
@@ -68,11 +69,37 @@ public class OrderService {
      * placeOrder 메소드의 시그니처는 변경하지 않은 채 구현하세요.
      */
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
-        return null;
+        List<OrderItem> orderItems = new ArrayList<>();
+        List<Product> products = new ArrayList<>();
+
+
+        Order order = Order.builder()
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .status(Order.OrderStatus.PENDING)
+                .orderDate(LocalDateTime.now())
+                .build();
+        for( int i = 0; i < productIds.size(); i++) {
+            Product product = productRepository.findById(productIds.get(i)).get();
+            int stockQuantity = product.getStockQuantity();
+            int quantity = quantities.get(i);
+            product.setStockQuantity(stockQuantity - quantity);
+            productRepository.save(product);
+
+            products.add(product);
+            orderItems.add(OrderItem.builder()
+                            .order(order)
+                            .product(product)
+                            .price(product.getPrice())
+                            .quantity(quantity).build());
+        }
+
+        order.setItems(orderItems);
+        orderRepository.save(order);
+        return order;
     }
 
     /**
-     * TODO #4 (리팩토링): Service 에 몰린 도메인 로직을 도메인 객체 안으로 이동
      * - Repository 또는 Mapper 조회는 도메인 객체 밖에서 해결하여 의존을 차단 합니다.
      * - #3 에서 추가한 도메인 메소드가 있을 경우 재사용해도 됩니다.
      */

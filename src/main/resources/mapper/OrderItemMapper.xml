@@ -29,5 +29,17 @@
     <!--
         TODO #3: insertBatch (foreach 일괄 INSERT)
     -->
+    <insert id="insertBatch" parameterType="com.seowon.coding.domain.model.OrderItem">
+        INSERT INTO order_item (order_id, product_id, quantity, price)
+        VALUES (#{order.id}, #{product.id}, #{quantity}, #{price})
+        <foreach collection="list" index="index" item="orderItem" separator=",">
+            (
+            #{orderItem.order.id},
+            #{orderItem.product.id},
+            #{orderItem.quantity},
+            #{orderItem.price}
+            )
+        </foreach>
+    </insert>
 
 </mapper>
