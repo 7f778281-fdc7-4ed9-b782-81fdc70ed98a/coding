@@ -3,7 +3,10 @@ package com.seowon.coding.domain.model;
 
 import lombok.Builder;
 
+import javax.swing.*;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 class PermissionChecker {
 
@@ -19,28 +22,42 @@ class PermissionChecker {
             List<UserGroup> groups,
             List<Policy> policies
     ) {
+
+        Map<String, User> userMap = new HashMap<>();
         for (User user : users) {
-            if (user.id.equals(userId)) {
-                for (String groupId : user.groupIds) {
-                    for (UserGroup group : groups) {
-                        if (group.id.equals(groupId)) {
-                            for (String policyId : group.policyIds) {
-                                for (Policy policy : policies) {
-                                    if (policy.id.equals(policyId)) {
-                                        for (Statement statement : policy.statements) {
-                                            if (statement.actions.contains(targetAction) &&
-                                                statement.resources.contains(targetResource)) {
-                                                return true;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+            userMap.put(user.id, user);
+        }
+
+        Map<String, UserGroup> groupMap = new HashMap<>();
+        for (UserGroup group : groups) {
+            groupMap.put(group.id, group);
+        }
+
+        Map<String, Policy> policyMap = new HashMap<>();
+        for (Policy policy : policies) {
+            policyMap.put(policy.id, policy);
+        }
+
+        User user = userMap.get(userId);
+        if (user == null) return false;
+
+        for (String groupId : user.groupIds) {
+            UserGroup group = groupMap.get(groupId);
+            if (group == null) continue;
+
+            for (String policyId : group.policyIds) {
+                Policy policy = policyMap.get(policyId);
+                if (policy == null) continue;
+
+                for (Statement statement : policy.statements) {
+                    if (statement.actions.contains(targetAction) &&
+                            statement.resources.contains(targetResource)) {
+                        return true;
                     }
                 }
             }
         }
+
         return false;
     }
 }
