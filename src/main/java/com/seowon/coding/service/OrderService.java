@@ -160,7 +160,6 @@ public class OrderService {
             } catch (Exception e) {
             }
         }
-
         ps = processingStatusRepository.findByJobId(jobId).orElse(ps);
         ps.markCompleted();
         processingStatusRepository.save(ps);
