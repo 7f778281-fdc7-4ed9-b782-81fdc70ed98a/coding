@@ -2,12 +2,14 @@ package com.seowon.coding.controller;
 
 import com.seowon.coding.domain.model.Order;
 import com.seowon.coding.service.OrderService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import com.seowon.coding.controller.dto.CreateOrderRequest;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -56,7 +58,7 @@ public class OrderController {
      * 3. 주문 생성시 HTTP 201 CREATED 반환
      * 4. 필요한 DTO 생성
      * 
-     * Request body 예시:
+     * Request body 예시: -> request 생성
      * {
      *   "customerName": "John Doe",
      *   "customerEmail": "john@example.com",
@@ -67,4 +69,25 @@ public class OrderController {
      * }
      */
     //
+
+    @PostMapping
+    public ResponseEntity<Order> createOrder(
+           @RequestBody @Valid CreateOrderRequest request
+    ){
+        List<Long> productIds = request.product().stream().map(product -> product.productId())
+                .toList();
+        List<Integer> quantities = request.product().stream().map(product -> product.quantity())
+                .toList();
+
+        Order createOrder = orderService.placeOrder(
+                request.customerName(),
+                request.customerEmail(),
+                productIds,
+                quantities
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(createOrder);
+    }
+
+
 }
