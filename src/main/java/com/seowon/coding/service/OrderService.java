@@ -1,5 +1,6 @@
 package com.seowon.coding.service;
 
+import com.seowon.coding.domain.event.OrderCreatedEvent;
 import com.seowon.coding.domain.model.Order;
 import com.seowon.coding.domain.model.OrderItem;
 import com.seowon.coding.domain.model.ProcessingStatus;
@@ -257,6 +258,8 @@ public class OrderService {
 
         // 2. 주문 상품(OrderItem) 생성 로직...
         Order savedOrder = orderRepository.save(order);
+        OrderCreatedEvent event = new OrderCreatedEvent(savedOrder.getId(), productIds, quantities);
+        eventPublisher.publishEvent(event);
 
         return savedOrder;
     }
