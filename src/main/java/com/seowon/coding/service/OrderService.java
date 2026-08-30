@@ -8,6 +8,7 @@ import com.seowon.coding.domain.repository.OrderRepository;
 import com.seowon.coding.domain.repository.ProcessingStatusRepository;
 import com.seowon.coding.domain.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.tool.schema.spi.ExceptionHandler;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -67,8 +68,10 @@ public class OrderService {
      * 각 Product 의 재고를 수정 (변경 감지로 자동 반영)
      * placeOrder 메소드의 시그니처는 변경하지 않은 채 구현하세요.
      */
+    @Transactional
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
-        return null;
+        Product product = ProductRepository.findByCategory(requst.getCategory());
+        product.
     }
 
     /**
