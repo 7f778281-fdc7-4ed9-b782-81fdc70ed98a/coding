@@ -70,6 +70,10 @@ public class OrderService {
      */
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds,
         List<Integer> quantities) {
+        if (customerName == null || customerEmail == null) {
+            throw new IllegalArgumentException("customer info required");
+        }
+
         Order newOrder = Order.builder()
             .customerName(customerName)
             .customerEmail(customerEmail)
@@ -81,14 +85,21 @@ public class OrderService {
 
         for (int i = 0; i < productIds.size(); i++) {
             Long productId = productIds.get(i);
+            Integer qty = quantities.get(i);
+
             Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ProductNotFoundException(productId));
-            OrderItem orderItem = OrderItem.builder()
+            OrderItem item = OrderItem.builder()
                 .order(newOrder)
                 .product(product)
+                .quantity(qty)
+                .price(product.getPrice())
                 .build();
+
+            newOrder.getItems().add(item);
+
             product.decreaseStock(quantities.get(i));
-            newOrder.addItem(orderItem);
+            newOrder.addItem(item);
         }
 
         orderRepository.save(newOrder);
