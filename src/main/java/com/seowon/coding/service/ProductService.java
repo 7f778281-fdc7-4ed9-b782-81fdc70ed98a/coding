@@ -1,5 +1,6 @@
 package com.seowon.coding.service;
 
+import com.seowon.coding.domain.mapper.ProductMapper;
 import com.seowon.coding.domain.model.Product;
 import com.seowon.coding.domain.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import java.util.Optional;
 public class ProductService {
     
     private final ProductRepository productRepository;
+    private final ProductMapper productMapper;
     
     @Transactional(readOnly = true)
     public List<Product> getAllProducts() {
@@ -55,7 +57,16 @@ public class ProductService {
      */
     @Transactional(readOnly = true)
     public List<Product> findProductsByCategory(String category) {
-        return List.of();
+//        List<Product> byCategory = productMapper.findByCategory(category);
+//        if (byCategory.size() == 0) {
+//            throw new RuntimeException("Product not found with category: " + category);
+//        }
+//        return byCategory;
+        List<Product> byCategory = productRepository.findByCategory(category);
+        if (byCategory.size() == 0) {
+            throw new RuntimeException("Product not found with category: " + category);
+        }
+        return byCategory;
     }
 
     /**

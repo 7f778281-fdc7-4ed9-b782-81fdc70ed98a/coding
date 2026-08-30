@@ -1,5 +1,6 @@
 package com.seowon.coding.service;
 
+import com.seowon.coding.domain.mapper.ProductMapper;
 import com.seowon.coding.domain.model.Product;
 import com.seowon.coding.domain.repository.ProductRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,9 @@ class ProductServiceTest {
 
     @Mock
     private ProductRepository productRepository;
+
+    @Mock
+    private ProductMapper productMapper;
 
     @InjectMocks
     private ProductService productService;
@@ -118,5 +122,15 @@ class ProductServiceTest {
 
         verify(productRepository, times(1)).findByCategory("Electronics");
     }
+
+//    @Test
+//    void findByCategory() {
+//        //when
+//        List<Product> products = productMapper.findByCategory("Electronics");
+//
+//
+//        //then
+//
+//    }
 
 }
