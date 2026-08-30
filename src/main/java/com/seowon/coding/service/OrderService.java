@@ -1,9 +1,6 @@
 package com.seowon.coding.service;
 
-import com.seowon.coding.domain.model.Order;
-import com.seowon.coding.domain.model.OrderItem;
-import com.seowon.coding.domain.model.ProcessingStatus;
-import com.seowon.coding.domain.model.Product;
+import com.seowon.coding.domain.model.*;
 import com.seowon.coding.domain.repository.OrderRepository;
 import com.seowon.coding.domain.repository.ProcessingStatusRepository;
 import com.seowon.coding.domain.repository.ProductRepository;
@@ -70,8 +67,14 @@ public class OrderService {
      */
     @Transactional
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
-        Product product = ProductRepository.findByCategory(requst.getCategory());
-        product.
+//        Product product = ProductRepository.findByCategory(requst.getCategory());
+//        product.decreaseStock(request.getQuantity);
+//        Order order = order.create(product,request.getQuantity());
+//        orderRepository.save(order);
+//
+//        return OrderServiceDTO.from(order);
+
+        return null;
     }
 
     /**
@@ -90,14 +93,7 @@ public class OrderService {
             throw new IllegalArgumentException("orderReqs invalid");
         }
 
-        Order order = Order.builder()
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .status(Order.OrderStatus.PENDING)
-                .orderDate(LocalDateTime.now())
-                .items(new ArrayList<>())
-                .totalAmount(BigDecimal.ZERO)
-                .build();
+
 
 
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -114,13 +110,7 @@ public class OrderService {
                 throw new IllegalStateException("insufficient stock for product " + pid);
             }
 
-            OrderItem item = OrderItem.builder()
-                    .order(order)
-                    .product(product)
-                    .quantity(qty)
-                    .price(product.getPrice())
-                    .build();
-            order.getItems().add(item);
+
 
             product.decreaseStock(qty);
             subtotal = subtotal.add(product.getPrice().multiply(BigDecimal.valueOf(qty)));

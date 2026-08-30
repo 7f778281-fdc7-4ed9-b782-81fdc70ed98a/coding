@@ -22,4 +22,5 @@ public interface OrderItemMapper {
 
     // TODO #3: 일괄 INSERT
     //   int insertBatch(@Param("items") List<OrderItem> items);
+    int insertBatch(@Param("items") List<OrderItem> items);
 }

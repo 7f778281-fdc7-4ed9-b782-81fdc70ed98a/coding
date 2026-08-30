@@ -35,4 +35,12 @@ public class OrderItem {
     public BigDecimal getSubtotal() {
         return price.multiply(BigDecimal.valueOf(quantity));
     }
+
+    public void addItem(OrderItem item){
+        this.order = order;
+        this.product = product;
+        this.quantity = quantity;
+        this.price = product.getPrice();
+    }
+
 }

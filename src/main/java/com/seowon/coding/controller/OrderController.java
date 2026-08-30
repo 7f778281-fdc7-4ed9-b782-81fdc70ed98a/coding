@@ -71,7 +71,7 @@ public class OrderController {
     //
     @PostMapping("/{id}")
     public ResponseEntity<OrderServiceDTO> createOrder(
-            @Valid @ResponseBody OrderServiceDTO request){
+            @Valid @RequestBody OrderServiceDTO request){
 
         OrderServiceDTO response = orderService.placeOrder(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
