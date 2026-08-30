@@ -72,18 +72,20 @@ public class ProductService {
         if (productIds == null || productIds.isEmpty()) {
             throw new IllegalArgumentException("empty productIds");
         }
+
+        BigDecimal percentageBD = BigDecimal.valueOf(percentage).divide(BigDecimal.valueOf(100.00), 2, RoundingMode.HALF_UP);
+
         for (Long id : productIds) {
             Product p = productRepository.findById(id)
                     .orElseThrow(() -> new IllegalArgumentException("Product not found: " + id));
 
-            double base = p.getPrice() == null ? 0.0 : p.getPrice().doubleValue();
-            double changed = base + (base * (percentage / 100.0));
+            BigDecimal base = p.getPrice() == null ? BigDecimal.ZERO : p.getPrice();
+            BigDecimal changed = base.add(base.multiply(percentageBD));
             if (includeTax) {
-                changed = changed * 1.1;
+                changed.multiply(BigDecimal.valueOf(1.10));
             }
-            BigDecimal newPrice = BigDecimal.valueOf(changed).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal newPrice = changed.setScale(2, RoundingMode.HALF_UP);
             p.setPrice(newPrice);
-            productRepository.save(p);
         }
     }
 }
