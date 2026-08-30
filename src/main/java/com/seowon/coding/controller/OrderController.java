@@ -1,5 +1,7 @@
 package com.seowon.coding.controller;
 
+import com.seowon.coding.domain.event.OrderCreatedEvent;
+import com.seowon.coding.domain.event.OrderProduct;
 import com.seowon.coding.domain.model.Order;
 import com.seowon.coding.service.OrderService;
 import lombok.RequiredArgsConstructor;
@@ -7,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -47,7 +50,20 @@ public class OrderController {
             return ResponseEntity.notFound().build();
         }
     }
-    
+
+    @PostMapping
+    public ResponseEntity<Order> createOrder(@RequestBody OrderCreatedEvent request) {
+        List<OrderProduct> requestProducts= request.getProducts();
+        List<Long> productIds = new ArrayList<>();
+        List<Integer> quantities = new ArrayList<>();
+        for (OrderProduct orderProduct : requestProducts) {
+            productIds.add(orderProduct.getProductId());
+            quantities.add(orderProduct.getQuantity());
+        }
+
+        Order order = orderService.placeOrder(request.getCustomerName(), request.getCustomerEmail(), productIds, quantities);
+        return ResponseEntity.status(HttpStatus.CREATED).body(order);
+    }
     /**
      * TODO #2: 주문을 생성하는 API 구현
      * 구현목록:
