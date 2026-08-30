@@ -1,5 +1,6 @@
 package com.seowon.coding.service;
 
+import com.seowon.coding.domain.mapper.ProductMapper;
 import com.seowon.coding.domain.model.Order;
 import com.seowon.coding.domain.model.OrderItem;
 import com.seowon.coding.domain.model.ProcessingStatus;
@@ -27,6 +28,7 @@ public class OrderService {
     
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
+    private final ProductMapper productMapper;
     private final ProcessingStatusRepository processingStatusRepository;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -69,7 +71,21 @@ public class OrderService {
      */
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
 
-        return null;
+        List<Product> productList = new ArrayList<>();
+        for (Long productId : productIds) {
+            productList.add(productRepository.findById(productId).orElseThrow(() -> new RuntimeException("productId Not Found")));
+        }
+        List<OrderItem> orderItemList = new ArrayList<>();
+        for (int i = 0; i < productList.size(); i++) {
+            orderItemList.add(OrderItem.builder().product(productList.get(i)).quantity(quantities.get(i)).price(productList.get(i).getPrice()).build());
+        }
+        BigDecimal totalPrice = BigDecimal.ZERO;
+        for (OrderItem temp : orderItemList) {
+            BigDecimal sum = BigDecimal.valueOf(temp.getQuantity()).multiply(temp.getPrice());
+            totalPrice = totalPrice.add(sum);
+        }
+        return Order.builder().customerName(customerName).customerEmail(customerEmail).status(Order.OrderStatus.PENDING)
+                .items(orderItemList).totalAmount(totalPrice).build();
     }
 
     /**
