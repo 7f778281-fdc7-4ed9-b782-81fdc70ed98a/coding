@@ -167,7 +167,7 @@ public class OrderService {
     }
 
     /**
-     * TODO #8: [동시성 제어]
+     * TODO #8: [동시성 제어] ..
      * 대규모 할인 행사 시 동일 상품에 대한 동시 주문이 폭주합니다.
      * 재고 차감 시 Race Condition이 발생하지 않도록 제어 로직을 완성하세요.
      * 1. 아래의 기본 구현(placeOrderWithLock)은 동시성 제어가 되지 않아 데이터 부정합이 발생할 수 있습니다.
