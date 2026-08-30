@@ -55,7 +55,10 @@ public class ProductService {
      */
     @Transactional(readOnly = true)
     public List<Product> findProductsByCategory(String category) {
-        return List.of();
+        if(category.isBlank()) {
+            throw new RuntimeException("카테고리 문자열이 비었습니다.");
+        }
+        return productRepository.findByCategory(category);
     }
 
     /**
