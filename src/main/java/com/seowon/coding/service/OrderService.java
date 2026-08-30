@@ -70,18 +70,12 @@ public class OrderService {
      */
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds,
         List<Integer> quantities) {
-        if (customerName == null || customerEmail == null) {
-            throw new IllegalArgumentException("customer info required");
+
+        if (productIds.isEmpty() || quantities.isEmpty()) {
+            throw new IllegalArgumentException("orderReqs invalid");
         }
 
-        Order newOrder = Order.builder()
-            .customerName(customerName)
-            .customerEmail(customerEmail)
-            .status(Order.OrderStatus.PENDING)
-            .orderDate(LocalDateTime.now())
-            .items(new ArrayList<>())
-            .totalAmount(BigDecimal.ZERO)
-            .build();
+        Order newOrder = Order.createOrder(customerName, customerEmail);
 
         for (int i = 0; i < productIds.size(); i++) {
             Long productId = productIds.get(i);
@@ -99,7 +93,6 @@ public class OrderService {
             newOrder.getItems().add(item);
 
             product.decreaseStock(quantities.get(i));
-            newOrder.addItem(item);
         }
 
         orderRepository.save(newOrder);
@@ -116,21 +109,12 @@ public class OrderService {
         String customerEmail,
         List<OrderProduct> orderProducts,
         String couponCode) {
-        if (customerName == null || customerEmail == null) {
-            throw new IllegalArgumentException("customer info required");
-        }
+
         if (orderProducts == null || orderProducts.isEmpty()) {
             throw new IllegalArgumentException("orderReqs invalid");
         }
 
-        Order order = Order.builder()
-            .customerName(customerName)
-            .customerEmail(customerEmail)
-            .status(Order.OrderStatus.PENDING)
-            .orderDate(LocalDateTime.now())
-            .items(new ArrayList<>())
-            .totalAmount(BigDecimal.ZERO)
-            .build();
+        Order order = Order.createOrder(customerName, customerEmail);
 
         BigDecimal subtotal = BigDecimal.ZERO;
         for (OrderProduct req : orderProducts) {
@@ -139,9 +123,7 @@ public class OrderService {
 
             Product product = productRepository.findById(pid)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found: " + pid));
-            if (qty <= 0) {
-                throw new IllegalArgumentException("quantity must be positive: " + qty);
-            }
+
             if (product.getStockQuantity() < qty) {
                 throw new IllegalStateException("insufficient stock for product " + pid);
             }
