@@ -7,6 +7,7 @@ import com.seowon.coding.domain.model.Product;
 import com.seowon.coding.domain.repository.OrderRepository;
 import com.seowon.coding.domain.repository.ProcessingStatusRepository;
 import com.seowon.coding.domain.repository.ProductRepository;
+import com.seowon.coding.exception.ProductNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,7 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 @Transactional
 public class OrderService {
-    
+
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final ProcessingStatusRepository processingStatusRepository;
@@ -34,12 +35,12 @@ public class OrderService {
     public List<Order> getAllOrders() {
         return orderRepository.findAll();
     }
-    
+
     @Transactional(readOnly = true)
     public Optional<Order> getOrderById(Long id) {
         return orderRepository.findById(id);
     }
-    
+
 
     public Order updateOrder(Long id, Order order) {
         if (!orderRepository.existsById(id)) {
@@ -48,7 +49,7 @@ public class OrderService {
         order.setId(id);
         return orderRepository.save(order);
     }
-    
+
     public void deleteOrder(Long id) {
         if (!orderRepository.existsById(id)) {
             throw new RuntimeException("Order not found with id: " + id);
@@ -67,8 +68,27 @@ public class OrderService {
      * 각 Product 의 재고를 수정 (변경 감지로 자동 반영)
      * placeOrder 메소드의 시그니처는 변경하지 않은 채 구현하세요.
      */
-    public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
-        return null;
+    public Order placeOrder(String customerName, String customerEmail, List<Long> productIds,
+        List<Integer> quantities) {
+        Order newOrder = Order.builder()
+            .customerName(customerName)
+            .customerEmail(customerEmail)
+            .status(Order.OrderStatus.PENDING)
+            .orderDate(LocalDateTime.now())
+            .items(new ArrayList<>())
+            .totalAmount(BigDecimal.ZERO)
+            .build();
+
+        for (int i = 0; i < productIds.size(); i++) {
+            Long productId = productIds.get(i);
+            Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException(productId));
+            product.decreaseStock(quantities.get(i));
+        }
+
+        orderRepository.save(newOrder);
+
+        return newOrder;
     }
 
     /**
@@ -77,9 +97,9 @@ public class OrderService {
      * - #3 에서 추가한 도메인 메소드가 있을 경우 재사용해도 됩니다.
      */
     public Order checkoutOrder(String customerName,
-                               String customerEmail,
-                               List<OrderProduct> orderProducts,
-                               String couponCode) {
+        String customerEmail,
+        List<OrderProduct> orderProducts,
+        String couponCode) {
         if (customerName == null || customerEmail == null) {
             throw new IllegalArgumentException("customer info required");
         }
@@ -88,14 +108,13 @@ public class OrderService {
         }
 
         Order order = Order.builder()
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .status(Order.OrderStatus.PENDING)
-                .orderDate(LocalDateTime.now())
-                .items(new ArrayList<>())
-                .totalAmount(BigDecimal.ZERO)
-                .build();
-
+            .customerName(customerName)
+            .customerEmail(customerEmail)
+            .status(Order.OrderStatus.PENDING)
+            .orderDate(LocalDateTime.now())
+            .items(new ArrayList<>())
+            .totalAmount(BigDecimal.ZERO)
+            .build();
 
         BigDecimal subtotal = BigDecimal.ZERO;
         for (OrderProduct req : orderProducts) {
@@ -103,7 +122,7 @@ public class OrderService {
             int qty = req.getQuantity();
 
             Product product = productRepository.findById(pid)
-                    .orElseThrow(() -> new IllegalArgumentException("Product not found: " + pid));
+                .orElseThrow(() -> new IllegalArgumentException("Product not found: " + pid));
             if (qty <= 0) {
                 throw new IllegalArgumentException("quantity must be positive: " + qty);
             }
@@ -112,19 +131,22 @@ public class OrderService {
             }
 
             OrderItem item = OrderItem.builder()
-                    .order(order)
-                    .product(product)
-                    .quantity(qty)
-                    .price(product.getPrice())
-                    .build();
+                .order(order)
+                .product(product)
+                .quantity(qty)
+                .price(product.getPrice())
+                .build();
             order.getItems().add(item);
 
             product.decreaseStock(qty);
             subtotal = subtotal.add(product.getPrice().multiply(BigDecimal.valueOf(qty)));
         }
 
-        BigDecimal shipping = subtotal.compareTo(new BigDecimal("100.00")) >= 0 ? BigDecimal.ZERO : new BigDecimal("5.00");
-        BigDecimal discount = (couponCode != null && couponCode.startsWith("SALE")) ? new BigDecimal("10.00") : BigDecimal.ZERO;
+        BigDecimal shipping = subtotal.compareTo(new BigDecimal("100.00")) >= 0 ? BigDecimal.ZERO
+            : new BigDecimal("5.00");
+        BigDecimal discount =
+            (couponCode != null && couponCode.startsWith("SALE")) ? new BigDecimal("10.00")
+                : BigDecimal.ZERO;
 
         order.setTotalAmount(subtotal.add(shipping).subtract(discount));
         order.setStatus(Order.OrderStatus.PROCESSING);
@@ -141,14 +163,16 @@ public class OrderService {
     @Transactional
     public void bulkShipOrdersParent(String jobId, List<Long> orderIds) {
         ProcessingStatus ps = processingStatusRepository.findByJobId(jobId)
-                .orElseGet(() -> processingStatusRepository.save(ProcessingStatus.builder().jobId(jobId).build()));
+            .orElseGet(() -> processingStatusRepository.save(
+                ProcessingStatus.builder().jobId(jobId).build()));
         ps.markRunning(orderIds == null ? 0 : orderIds.size());
         processingStatusRepository.save(ps);
 
         int processed = 0;
         for (Long orderId : (orderIds == null ? List.<Long>of() : orderIds)) {
             try {
-                orderRepository.findById(orderId).ifPresent(o -> o.setStatus(Order.OrderStatus.PROCESSING));
+                orderRepository.findById(orderId)
+                    .ifPresent(o -> o.setStatus(Order.OrderStatus.PROCESSING));
                 someHeavyOperation();
                 // 중간 진행률 저장
                 this.updateProgressRequiresNew(jobId, ++processed, orderIds.size());
@@ -163,7 +187,7 @@ public class OrderService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void updateProgressRequiresNew(String jobId, int processed, int total) {
         ProcessingStatus ps = processingStatusRepository.findByJobId(jobId)
-                .orElseGet(() -> ProcessingStatus.builder().jobId(jobId).build());
+            .orElseGet(() -> ProcessingStatus.builder().jobId(jobId).build());
         ps.updateProgress(processed, total);
         processingStatusRepository.save(ps);
     }
@@ -182,31 +206,32 @@ public class OrderService {
      * 3. 사유: 선택한 전략의 장단점 및 채택 사유를 주석으로 기술
      * 4. 검증: OrderConcurrencyTest의 테스트 케이스를 항상 통과해야 함 (Race Condition 방지 증명)
      */
-    public Order placeOrderWithLock(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
+    public Order placeOrderWithLock(String customerName, String customerEmail,
+        List<Long> productIds, List<Integer> quantities) {
         Order order = Order.builder()
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .status(Order.OrderStatus.PENDING)
-                .orderDate(LocalDateTime.now())
-                .items(new ArrayList<>())
-                .totalAmount(BigDecimal.ZERO)
-                .build();
+            .customerName(customerName)
+            .customerEmail(customerEmail)
+            .status(Order.OrderStatus.PENDING)
+            .orderDate(LocalDateTime.now())
+            .items(new ArrayList<>())
+            .totalAmount(BigDecimal.ZERO)
+            .build();
 
         for (int i = 0; i < productIds.size(); i++) {
             Long productId = productIds.get(i);
             int quantity = quantities.get(i);
 
             Product product = productRepository.findByIdWithLock(productId)
-                    .orElseThrow(() -> new IllegalArgumentException("Product not found: " + productId));
+                .orElseThrow(() -> new IllegalArgumentException("Product not found: " + productId));
 
             product.decreaseStock(quantity);
 
             OrderItem item = OrderItem.builder()
-                    .order(order)
-                    .product(product)
-                    .quantity(quantity)
-                    .price(product.getPrice())
-                    .build();
+                .order(order)
+                .product(product)
+                .quantity(quantity)
+                .price(product.getPrice())
+                .build();
             order.addItem(item);
         }
 
@@ -220,20 +245,20 @@ public class OrderService {
      * - 방법: 주문 저장 후 ApplicationEventPublisher 를 통해 OrderCreatedEvent 를 발행하세요.
      * - 구현: InventoryEventListener 에서 이벤트를 구독하여 재고를 처리하도록 수정합니다.
      */
-    public Order placeOrderWithEvent(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
+    public Order placeOrderWithEvent(String customerName, String customerEmail,
+        List<Long> productIds, List<Integer> quantities) {
         // 1. 주문 엔티티 생성 및 저장
         Order order = Order.builder()
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .status(Order.OrderStatus.PENDING)
-                .orderDate(LocalDateTime.now())
-                .items(new ArrayList<>())
-                .totalAmount(BigDecimal.ZERO)
-                .build();
+            .customerName(customerName)
+            .customerEmail(customerEmail)
+            .status(Order.OrderStatus.PENDING)
+            .orderDate(LocalDateTime.now())
+            .items(new ArrayList<>())
+            .totalAmount(BigDecimal.ZERO)
+            .build();
 
         // 2. 주문 상품(OrderItem) 생성 로직...
         Order savedOrder = orderRepository.save(order);
-
 
         return savedOrder;
     }

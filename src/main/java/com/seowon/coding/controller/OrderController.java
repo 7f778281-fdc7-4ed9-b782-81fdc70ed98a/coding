@@ -3,6 +3,7 @@ package com.seowon.coding.controller;
 import com.seowon.coding.domain.model.Order;
 import com.seowon.coding.domain.model.OrderRequest;
 import com.seowon.coding.domain.model.ProductDto;
+import com.seowon.coding.service.OrderProduct;
 import com.seowon.coding.service.OrderService;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -74,10 +75,10 @@ public class OrderController {
     public ResponseEntity<Order> placeOrder(@RequestBody OrderRequest orderRequest) {
         try {
             List<Long> productIds = orderRequest.products().stream()
-                .map(ProductDto::productId)
+                .map(OrderProduct::getProductId)
                 .toList();
             List<Integer> quantities = orderRequest.products().stream()
-                .map(ProductDto::quantity)
+                .map(OrderProduct::getQuantity)
                 .toList();
 
             Order placedOrder = orderService.placeOrder(orderRequest.customerName(),

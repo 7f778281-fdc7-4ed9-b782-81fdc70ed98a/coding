@@ -46,8 +46,14 @@
         SELECT COUNT(1) FROM product WHERE id = #{id}
     </select>
 
+    <select id ="findByCategory" resultMap="ProductResultMap">
+        SELECT id, name, description, price, stock_quantity, category
+        FROM product
+        WHERE category= #{category}
+    </select>
     <!--
         TODO #1: findByCategory
+    <select id="findByCategory" resultType=
         TODO #6: findByIdIn / bulkUpdatePrice
     -->
 
