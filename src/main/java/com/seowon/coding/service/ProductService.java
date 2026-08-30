@@ -1,6 +1,8 @@
 package com.seowon.coding.service;
 
 import com.seowon.coding.domain.model.Product;
+import com.seowon.coding.domain.model.strategy.Base;
+import com.seowon.coding.domain.model.strategy.Tax;
 import com.seowon.coding.domain.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -55,7 +57,7 @@ public class ProductService {
      */
     @Transactional(readOnly = true)
     public List<Product> findProductsByCategory(String category) {
-        return List.of();
+        return productRepository.findByCategory(category);
     }
 
     /**
@@ -65,6 +67,7 @@ public class ProductService {
      * 2. 확장성: 세율(Tax)이나 반올림 정책을 외부 정책 객체(Policy/Strategy)로 분리하여 DI로 주입받도록 설계하세요.
      * 3. 성능: 다건 처리 시 영속성 컨텍스트의 쓰기 지연(Write-behind)을 활용하여 DB I/O를 최소화하세요.
      */
+    @Transactional
     public void applyBulkPriceChange(List<Long> productIds, double percentage, boolean includeTax) {
         if (productIds == null || productIds.isEmpty()) {
             throw new IllegalArgumentException("empty productIds");
@@ -73,13 +76,7 @@ public class ProductService {
             Product p = productRepository.findById(id)
                     .orElseThrow(() -> new IllegalArgumentException("Product not found: " + id));
 
-            double base = p.getPrice() == null ? 0.0 : p.getPrice().doubleValue();
-            double changed = base + (base * (percentage / 100.0));
-            if (includeTax) {
-                changed = changed * 1.1;
-            }
-            BigDecimal newPrice = BigDecimal.valueOf(changed).setScale(2, RoundingMode.HALF_UP);
-            p.setPrice(newPrice);
+            p.applyBulkPriceChange(new Tax(new Base()), percentage, includeTax);
             productRepository.save(p);
         }
     }

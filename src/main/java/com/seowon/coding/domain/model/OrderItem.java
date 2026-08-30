@@ -1,6 +1,7 @@
 package com.seowon.coding.domain.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -30,7 +31,7 @@ public class OrderItem {
     private int quantity;
     
     private BigDecimal price; // Price at the time of order
-    
+
     // Business logic
     public BigDecimal getSubtotal() {
         return price.multiply(BigDecimal.valueOf(quantity));

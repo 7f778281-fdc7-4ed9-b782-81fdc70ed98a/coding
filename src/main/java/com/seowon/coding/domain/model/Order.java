@@ -37,7 +37,7 @@ public class Order {
     private List<OrderItem> items = new ArrayList<>();
     
     private BigDecimal totalAmount;
-    
+
     // Business logic
     public void addItem(OrderItem item) {
         items.add(item);
@@ -55,6 +55,13 @@ public class Order {
         this.totalAmount = items.stream()
                 .map(OrderItem::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public void sale(BigDecimal subtotal, String couponCode) {
+        BigDecimal shipping = subtotal.compareTo(new BigDecimal("100.00")) >= 0 ? BigDecimal.ZERO : new BigDecimal("5.00");
+        BigDecimal discount = (couponCode != null && couponCode.startsWith("SALE")) ? new BigDecimal("10.00") : BigDecimal.ZERO;
+
+        setTotalAmount(subtotal.add(shipping).subtract(discount));
     }
     
     public void markAsProcessing() {

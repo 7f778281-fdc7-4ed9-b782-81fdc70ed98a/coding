@@ -1,5 +1,7 @@
 package com.seowon.coding.service;
 
+import static com.seowon.coding.domain.model.Order.OrderStatus.PENDING;
+
 import com.seowon.coding.domain.model.Order;
 import com.seowon.coding.domain.model.OrderItem;
 import com.seowon.coding.domain.model.ProcessingStatus;
@@ -7,6 +9,7 @@ import com.seowon.coding.domain.model.Product;
 import com.seowon.coding.domain.repository.OrderRepository;
 import com.seowon.coding.domain.repository.ProcessingStatusRepository;
 import com.seowon.coding.domain.repository.ProductRepository;
+import java.util.NoSuchElementException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -29,6 +32,7 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final ProcessingStatusRepository processingStatusRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final ProductService productService;
 
     @Transactional(readOnly = true)
     public List<Order> getAllOrders() {
@@ -67,8 +71,32 @@ public class OrderService {
      * 각 Product 의 재고를 수정 (변경 감지로 자동 반영)
      * placeOrder 메소드의 시그니처는 변경하지 않은 채 구현하세요.
      */
+    @Transactional
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
-        return null;
+        Order order = Order.builder()
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .status(PENDING)
+                .orderDate(LocalDateTime.now())
+                .items(new ArrayList<>())
+                .totalAmount(BigDecimal.ZERO)
+                .build();
+
+        for (int i = 0; i < productIds.size(); i++) {
+            Optional<Product> product = productService.getProductById(productIds.get(i));
+            product.get().decreaseStock(quantities.get(i));
+
+            OrderItem orderItem = OrderItem.builder()
+                    .order(order)
+                    .product(product.get())
+                    .quantity(quantities.get(i))
+                    .price(product.get().getPrice())
+                    .build();
+            order.addItem(orderItem);
+        }
+
+        orderRepository.save(order);
+        return order;
     }
 
     /**
@@ -76,21 +104,16 @@ public class OrderService {
      * - Repository 또는 Mapper 조회는 도메인 객체 밖에서 해결하여 의존을 차단 합니다.
      * - #3 에서 추가한 도메인 메소드가 있을 경우 재사용해도 됩니다.
      */
+    // OrderRequestDTO에서 어노테이션을 통해 validate를 진행
     public Order checkoutOrder(String customerName,
                                String customerEmail,
                                List<OrderProduct> orderProducts,
                                String couponCode) {
-        if (customerName == null || customerEmail == null) {
-            throw new IllegalArgumentException("customer info required");
-        }
-        if (orderProducts == null || orderProducts.isEmpty()) {
-            throw new IllegalArgumentException("orderReqs invalid");
-        }
 
         Order order = Order.builder()
                 .customerName(customerName)
                 .customerEmail(customerEmail)
-                .status(Order.OrderStatus.PENDING)
+                .status(PENDING)
                 .orderDate(LocalDateTime.now())
                 .items(new ArrayList<>())
                 .totalAmount(BigDecimal.ZERO)
@@ -104,12 +127,7 @@ public class OrderService {
 
             Product product = productRepository.findById(pid)
                     .orElseThrow(() -> new IllegalArgumentException("Product not found: " + pid));
-            if (qty <= 0) {
-                throw new IllegalArgumentException("quantity must be positive: " + qty);
-            }
-            if (product.getStockQuantity() < qty) {
-                throw new IllegalStateException("insufficient stock for product " + pid);
-            }
+            product.isHave(qty);
 
             OrderItem item = OrderItem.builder()
                     .order(order)
@@ -123,11 +141,8 @@ public class OrderService {
             subtotal = subtotal.add(product.getPrice().multiply(BigDecimal.valueOf(qty)));
         }
 
-        BigDecimal shipping = subtotal.compareTo(new BigDecimal("100.00")) >= 0 ? BigDecimal.ZERO : new BigDecimal("5.00");
-        BigDecimal discount = (couponCode != null && couponCode.startsWith("SALE")) ? new BigDecimal("10.00") : BigDecimal.ZERO;
-
-        order.setTotalAmount(subtotal.add(shipping).subtract(discount));
-        order.setStatus(Order.OrderStatus.PROCESSING);
+        order.sale(subtotal, couponCode);
+        order.markAsProcessing();
         return orderRepository.save(order);
     }
 
@@ -138,6 +153,14 @@ public class OrderService {
      * - 리뷰 포인트: proxy 및 transaction 분리, 대량 주문 처리시 이슈, 예외 전파/롤백 범위, 가독성 등
      * - 적당한 수준에서 요구사항(기획)을 가정하여 리뷰를 상세히 작성하세요.
      */
+
+    // 트랜잭션 내에서 다른 함수 호출 시, 프록시가 호출된 함수에 적용되지 않아 REQUIRES_NEW를 사용한 것은 알겠지만,
+    // 오래 걸리는 작업이 중간에 끼어 있음에도 불구하고 독립적인 트랜잭션을 만들어 둠으로써 대용량 처리 시, 데이터베이스 커넥션 풀 고갈이 빠른 시점에 올 것으로 예상된다.
+    // 또한, 트랜잭션 내에 외부 API라고 가정한 부분이 끼어있어 호출 시에도 계속해서 데이터베이스 커넥션 풀을 잡고 있는 구조적 문제점이 있다.
+    // 물론 트랜잭션 내에 모두 다 들어있기 때문에 외부 API 호출, 예상치 못한 데이터베이스의 에러 등에는 다른 조치 없이 롤백이 될 것으로 예상된다.
+    // 하지만 구현을 다시 하는 경우, 중첩 트랜잭션 구조가 아닌, 외부 API는 외부로 분리해놓고 보상 트랜잭션등을 적용하여 실패 시 롤백이 되도록 보장하고,
+    // 데이터베이스 커넥션을 계속 잡고 있지 않도록 중첩 트랜잭션 구조를 없애고 Redis 분산락 구조로 바꿀 것이다.
+    // Redis를 가져오는 경우, 밖에서 대기하기 때문에 현재 구조보다 더 많은 요청을 받을 수 있을 것이다.
     @Transactional
     public void bulkShipOrdersParent(String jobId, List<Long> orderIds) {
         ProcessingStatus ps = processingStatusRepository.findByJobId(jobId)
@@ -186,7 +209,7 @@ public class OrderService {
         Order order = Order.builder()
                 .customerName(customerName)
                 .customerEmail(customerEmail)
-                .status(Order.OrderStatus.PENDING)
+                .status(PENDING)
                 .orderDate(LocalDateTime.now())
                 .items(new ArrayList<>())
                 .totalAmount(BigDecimal.ZERO)
@@ -225,7 +248,7 @@ public class OrderService {
         Order order = Order.builder()
                 .customerName(customerName)
                 .customerEmail(customerEmail)
-                .status(Order.OrderStatus.PENDING)
+                .status(PENDING)
                 .orderDate(LocalDateTime.now())
                 .items(new ArrayList<>())
                 .totalAmount(BigDecimal.ZERO)
