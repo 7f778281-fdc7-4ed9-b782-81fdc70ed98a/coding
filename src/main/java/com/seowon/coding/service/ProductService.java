@@ -1,5 +1,6 @@
 package com.seowon.coding.service;
 
+import com.seowon.coding.domain.mapper.ProductMapper;
 import com.seowon.coding.domain.model.Product;
 import com.seowon.coding.domain.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -53,9 +54,12 @@ public class ProductService {
      * TODO #1 [MyBatis]: ProductMapper.selectByCategory(category) 형태로 mapper 메소드를 정의하고
      *                     XML 또는 @Select 어노테이션으로 구현
      */
+
     @Transactional(readOnly = true)
     public List<Product> findProductsByCategory(String category) {
+        ProductMapper.selectByCategory(category);
         return List.of();
+
     }
 
     /**

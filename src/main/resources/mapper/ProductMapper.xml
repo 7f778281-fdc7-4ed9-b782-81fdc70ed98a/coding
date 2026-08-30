@@ -50,5 +50,8 @@
         TODO #1: findByCategory
         TODO #6: findByIdIn / bulkUpdatePrice
     -->
+    <select id="findByCategory">
+        SELECT * FROM product WHERE id = #{id}
+    </select>
 
 </mapper>
