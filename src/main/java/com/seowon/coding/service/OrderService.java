@@ -83,7 +83,12 @@ public class OrderService {
             Long productId = productIds.get(i);
             Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ProductNotFoundException(productId));
+            OrderItem orderItem = OrderItem.builder()
+                .order(newOrder)
+                .product(product)
+                .build();
             product.decreaseStock(quantities.get(i));
+            newOrder.addItem(orderItem);
         }
 
         orderRepository.save(newOrder);
