@@ -1,5 +1,7 @@
 package com.seowon.coding.controller;
 
+import com.seowon.coding.domain.dto.CreateOrderDto;
+import com.seowon.coding.domain.dto.ProductDto;
 import com.seowon.coding.domain.model.Order;
 import com.seowon.coding.service.OrderService;
 import lombok.RequiredArgsConstructor;
@@ -7,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -67,4 +70,18 @@ public class OrderController {
      * }
      */
     //
+    @PostMapping
+    public ResponseEntity<Order> createOrder(@RequestBody CreateOrderDto dto) {
+        List<Long> productIds = new ArrayList<>();
+        List<Integer> quantities = new ArrayList<>();
+
+        for(ProductDto productDto : dto.products()) {
+            productIds.add(productDto.productId());
+            quantities.add(productDto.quantity());
+        }
+
+        Order result = orderService.placeOrder(dto.customerName(), dto.customerEmail(), productIds, quantities);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
 }
