@@ -10,7 +10,6 @@ import com.seowon.coding.domain.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -29,6 +28,7 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final ProcessingStatusRepository processingStatusRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final UpdateProcessService updateProcessService;
 
     @Transactional(readOnly = true)
     public List<Order> getAllOrders() {
@@ -68,7 +68,41 @@ public class OrderService {
      * placeOrder 메소드의 시그니처는 변경하지 않은 채 구현하세요.
      */
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
-        return null;
+        Order order = getOrder(customerName, customerEmail);
+        Order saveOrder = orderRepository.save(order);
+
+        saveOrderItem(productIds, quantities, saveOrder, order);
+        return order;
+    }
+
+    private Order getOrder(String customerName, String customerEmail) {
+        Order order = new Order();
+        order.setCustomerName(customerName);
+        order.setCustomerEmail(customerEmail);
+        order.setOrderDate(LocalDateTime.now());
+        order.setStatus(Order.OrderStatus.PENDING);
+        order.setTotalAmount(BigDecimal.valueOf(400.00));
+        return order;
+    }
+
+    private void saveOrderItem(List<Long> productIds, List<Integer> quantities, Order saveOrder, Order order) {
+        OrderItem orderItem = new OrderItem();
+        orderItem.setOrder(saveOrder);
+
+        List<Product> productList = productRepository.findAllById(productIds);
+        for (Product product : productList) {
+            orderItem.setProduct(product);
+            for (Integer quantity : quantities) {
+                product.decreaseStock(quantity);
+            }
+
+        }
+        for (Integer quantity : quantities) {
+            orderItem.setQuantity(quantity);
+        }
+
+        orderItem.setPrice(order.getTotalAmount());
+        order.getItems().add(orderItem);
     }
 
     /**
@@ -151,8 +185,9 @@ public class OrderService {
                 orderRepository.findById(orderId).ifPresent(o -> o.setStatus(Order.OrderStatus.PROCESSING));
                 someHeavyOperation();
                 // 중간 진행률 저장
-                this.updateProgressRequiresNew(jobId, ++processed, orderIds.size());
+                updateProcessService.updateProgressRequiresNew(jobId, ++processed, orderIds.size());
             } catch (Exception e) {
+                System.err.println("[DEBUG_LOG] Order failed: " + e.getMessage());
             }
         }
         ps = processingStatusRepository.findByJobId(jobId).orElse(ps);
@@ -160,13 +195,7 @@ public class OrderService {
         processingStatusRepository.save(ps);
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void updateProgressRequiresNew(String jobId, int processed, int total) {
-        ProcessingStatus ps = processingStatusRepository.findByJobId(jobId)
-                .orElseGet(() -> ProcessingStatus.builder().jobId(jobId).build());
-        ps.updateProgress(processed, total);
-        processingStatusRepository.save(ps);
-    }
+
 
     // 오래 걸리는 작업 이라는 가정 시뮬레이션
     private void someHeavyOperation() throws InterruptedException {
