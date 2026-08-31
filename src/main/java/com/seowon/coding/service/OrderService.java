@@ -67,8 +67,29 @@ public class OrderService {
      * 각 Product 의 재고를 수정 (변경 감지로 자동 반영)
      * placeOrder 메소드의 시그니처는 변경하지 않은 채 구현하세요.
      */
+    @Transactional
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
-        return null;
+
+        List<OrderItem> orderItems = new ArrayList<>();
+        for(int i = 0; i < productIds.size(); i++){
+            Optional<Product> productResult = productRepository.findByIdWithLock(productIds.get(i));
+            if (productResult.isPresent()) {
+                Product product = productResult.get(); // 해당 id의 product 객체 생성
+                product.decreaseStock(quantities.get(i)); // 주문수량만큼 감소
+                OrderItem orderItem = OrderItem.builder().product(product).quantity(quantities.get(i)).build();
+                orderItems.add(orderItem);
+            }
+        }
+
+        Order order = Order.builder()
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .orderDate(LocalDateTime.now())
+                .status(Order.OrderStatus.PENDING)
+                .items(orderItems)
+                .build();
+
+        return order;
     }
 
     /**
