@@ -53,9 +53,10 @@ public class ProductService {
      * TODO #1 [MyBatis]: ProductMapper.selectByCategory(category) 형태로 mapper 메소드를 정의하고
      *                     XML 또는 @Select 어노테이션으로 구현
      */
+
     @Transactional(readOnly = true)
     public List<Product> findProductsByCategory(String category) {
-        return List.of();
+        return productRepository.findByCategory(category);
     }
 
     /**
