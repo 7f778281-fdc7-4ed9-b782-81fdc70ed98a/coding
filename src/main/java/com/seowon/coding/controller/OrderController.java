@@ -1,8 +1,8 @@
 package com.seowon.coding.controller;
 
 import com.seowon.coding.controller.dto.request.CreateOrderRequest;
-import com.seowon.coding.controller.dto.request.ProductItem;
 import com.seowon.coding.domain.model.Order;
+import com.seowon.coding.service.OrderProduct;
 import com.seowon.coding.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -71,9 +71,9 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<Order> createOrder(@RequestBody CreateOrderRequest request) {
         List<Long> productIds = request.products().stream()
-            .map(ProductItem::productId).toList();
+            .map(OrderProduct::getProductId).toList();
         List<Integer> quantities = request.products().stream()
-                .map(ProductItem::quantity).toList();
+                .map(OrderProduct::getQuantity).toList();
         Order order = orderService.placeOrder(request.customerName(), request.customerEmail(), productIds, quantities);
         return ResponseEntity.ok(order);
     }
