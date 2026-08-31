@@ -56,6 +56,19 @@ public class Order {
                 .map(OrderItem::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
+
+    // 비용 계산
+    public void calTotalAmount(BigDecimal subtotal, String couponCode) {
+
+        BigDecimal st = subtotal;
+
+        BigDecimal shipping = st.compareTo(new BigDecimal("100.00")) >= 0 ? BigDecimal.ZERO : new BigDecimal("5.00");
+        BigDecimal discount = (couponCode != null && couponCode.startsWith("SALE")) ? new BigDecimal("10.00") : BigDecimal.ZERO;
+
+        st.add(shipping).subtract(discount);
+        this.setTotalAmount(st);
+
+    }
     
     public void markAsProcessing() {
         this.status = OrderStatus.PROCESSING;
