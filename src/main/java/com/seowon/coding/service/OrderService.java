@@ -1,6 +1,5 @@
 package com.seowon.coding.service;
 
-import com.seowon.coding.controller.dto.request.ProductItem;
 import com.seowon.coding.domain.model.Order;
 import com.seowon.coding.domain.model.OrderItem;
 import com.seowon.coding.domain.model.ProcessingStatus;
@@ -8,10 +7,9 @@ import com.seowon.coding.domain.model.Product;
 import com.seowon.coding.domain.repository.OrderRepository;
 import com.seowon.coding.domain.repository.ProcessingStatusRepository;
 import com.seowon.coding.domain.repository.ProductRepository;
-import lombok.Builder;
 import lombok.RequiredArgsConstructor;
+import org.aspectj.weaver.ast.Or;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,19 +70,28 @@ public class OrderService {
      */
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
 
-//        Order order = Order.builder()
-//            .customerName(customerName)
-//            .customerEmail(customerEmail)
-//            .status(Order.OrderStatus.PROCESSING)
-//            .build();
-//
+        Order order = Order.builder()
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .status(Order.OrderStatus.PENDING)
+                .orderDate(LocalDateTime.now())
+                .items(new ArrayList<>())
+                .totalAmount(BigDecimal.ZERO)
+                .build();
+
 //        List<Product> products = productRepository.findAllById(productIds);
-//        OrderItem orderItem = (OrderItem) products.stream().map(product -> {
-//            return OrderItem.builder()
+//        OrderItem orderItem = (OrderItem) products.stream().map(product -> OrderItem.builder()
 //                    .order(order)
 //                    .product(product)
-//                    .
-//        });
+//                    .price(product.getPrice())
+//                    .build()
+//        );
+//
+//        orderItem = (OrderItem) quantities.stream().map(q -> OrderItem.builder()
+//                .quantity(q)
+//        );
+//
+//        order = Order.builder().items(orderItem).build();
 
         return null;
     }
@@ -169,6 +176,7 @@ public class OrderService {
                 orderRepository.findById(orderId).ifPresent(o -> o.setStatus(Order.OrderStatus.PROCESSING));
                 someHeavyOperation();
                 // 중간 진행률 저장
+                // this로 자기호출을 하면 트랜잭션이 전파되지 않습니다. 따라서 클래스에 @Transactional 붙이거나, 별도의 빈으로 분리해야 합니다.
                 this.updateProgressRequiresNew(jobId, ++processed, orderIds.size());
             } catch (Exception e) {
             }
@@ -187,6 +195,8 @@ public class OrderService {
     }
 
     // 오래 걸리는 작업 이라는 가정 시뮬레이션
+    // private은 proxy의 담담이 아니라서 Transactional 전파가 되지 않기 때문에 public으로 수정
+    // 트랜잭션을 분리하기 위해 REQUIRES_NEW 옵션 사용
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void someHeavyOperation() throws InterruptedException {
         TimeUnit.SECONDS.sleep(1);
@@ -215,6 +225,7 @@ public class OrderService {
             Long productId = productIds.get(i);
             int quantity = quantities.get(i);
 
+            // 비관적 락 선택. 이유는 재고는 데이터의 정합성이 중요하며 비관적 락은 lost update 가 발생하지 않아 정합성이 보장됩니다.
             Product product = productRepository.findByIdWithLock(productId)
                     .orElseThrow(() -> new IllegalArgumentException("Product not found: " + productId));
 
