@@ -1,6 +1,7 @@
 package com.seowon.coding.service;
 
 import com.seowon.coding.domain.model.Order;
+import com.seowon.coding.domain.model.Order.OrderStatus;
 import com.seowon.coding.domain.model.OrderItem;
 import com.seowon.coding.domain.model.ProcessingStatus;
 import com.seowon.coding.domain.model.Product;
@@ -68,7 +69,28 @@ public class OrderService {
      * placeOrder 메소드의 시그니처는 변경하지 않은 채 구현하세요.
      */
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
-        return null;
+        if (customerName == null || customerEmail == null) {
+            throw new IllegalArgumentException("customer info required");
+        }
+        if (productIds == null || productIds.isEmpty() || quantities == null || quantities.isEmpty()) {
+            throw new IllegalArgumentException("orderReqs invalid");
+        }
+
+        // 새 Order 생성
+        Order order = new Order(null, customerName, customerEmail, OrderStatus.PENDING,
+                LocalDateTime.now(), new ArrayList<>(), BigDecimal.ZERO);
+        // Order 저장
+        orderRepository.save(order);
+
+        // 각 Product 의 재고 수정
+        for (int i = 0; i < productIds.size(); i++) {
+            Long productId = productIds.get(i);
+            Product product = productRepository.findById(productIds.get(i))
+                    .orElseThrow(() -> new RuntimeException("Product not found with id: " + productId));
+
+            product.increaseStock(quantities.get(i));
+        }
+        return order;
     }
 
     /**
