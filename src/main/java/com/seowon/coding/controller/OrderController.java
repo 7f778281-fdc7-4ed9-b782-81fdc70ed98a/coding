@@ -47,6 +47,15 @@ public class OrderController {
             return ResponseEntity.notFound().build();
         }
     }
+
+    @PostMapping("/{id}")
+    public ResponseEntity<HttpStatus> createOrder(CreateOrderRequest request) {
+
+       orderService.placeOrder(request.customerName(), request.customerEmail(),
+                request.products().productIds(), request.products().quantities());
+
+        return  ResponseEntity.ok(HttpStatus.CREATED);
+    }
     
     /**
      * TODO #2: 주문을 생성하는 API 구현
