@@ -120,14 +120,7 @@ public class OrderService {
             throw new IllegalArgumentException("orderReqs invalid");
         }
 
-        Order order = Order.builder()
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .status(Order.OrderStatus.PENDING)
-                .orderDate(LocalDateTime.now())
-                .items(new ArrayList<>())
-                .totalAmount(BigDecimal.ZERO)
-                .build();
+        Order order = Order.createOrder(customerName, customerEmail);
 
         BigDecimal subtotal = BigDecimal.ZERO;
         for (OrderProduct req : orderProducts) {
@@ -143,26 +136,17 @@ public class OrderService {
                 throw new IllegalStateException("insufficient stock for product " + pid);
             }
 
-            OrderItem item = OrderItem.builder()
-                    .order(order)
-                    .product(product)
-                    .quantity(qty)
-                    .price(product.getPrice())
-                    .build();
+            OrderItem item = OrderItem.createOrderItem(order,product,qty,product.getPrice());
+
             order.getItems().add(item);
 
             product.decreaseStock(qty);
             subtotal = subtotal.add(product.getPrice().multiply(BigDecimal.valueOf(qty)));
         }
 
-        BigDecimal shipping = subtotal.compareTo(new BigDecimal("100.00")) >= 0 ? BigDecimal.ZERO
-                : new BigDecimal("5.00");
-        BigDecimal discount =
-                (couponCode != null && couponCode.startsWith("SALE")) ? new BigDecimal("10.00")
-                        : BigDecimal.ZERO;
 
-        order.setTotalAmount(subtotal.add(shipping).subtract(discount));
-        order.setStatus(Order.OrderStatus.PROCESSING);
+        order.recalculateTotalAmount();
+        order.markAsProcessing();
         return orderRepository.save(order);
     }
 
@@ -182,19 +166,24 @@ public class OrderService {
         processingStatusRepository.save(ps);
 
         int processed = 0;
+        updateJobs(jobId, orderIds, processed);
+        ps = processingStatusRepository.findByJobId(jobId).orElse(ps);
+        ps.markCompleted();
+        processingStatusRepository.save(ps);
+    }
+
+    @Transactional
+    protected void updateJobs(String jobId, List<Long> orderIds, int processed) {
         for (Long orderId : (orderIds == null ? List.<Long>of() : orderIds)) {
             try {
                 orderRepository.findById(orderId)
-                        .ifPresent(o -> o.setStatus(Order.OrderStatus.PROCESSING));
+                        .ifPresent(o -> o.setStatus(OrderStatus.PROCESSING));
                 someHeavyOperation();
                 // 중간 진행률 저장
                 this.updateProgressRequiresNew(jobId, ++processed, orderIds.size());
             } catch (Exception e) {
             }
         }
-        ps = processingStatusRepository.findByJobId(jobId).orElse(ps);
-        ps.markCompleted();
-        processingStatusRepository.save(ps);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
