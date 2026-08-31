@@ -8,7 +8,6 @@ import com.seowon.coding.domain.repository.OrderRepository;
 import com.seowon.coding.domain.repository.ProcessingStatusRepository;
 import com.seowon.coding.domain.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
-import org.aspectj.weaver.ast.Or;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -16,9 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -79,21 +76,27 @@ public class OrderService {
                 .totalAmount(BigDecimal.ZERO)
                 .build();
 
-//        List<Product> products = productRepository.findAllById(productIds);
-//        OrderItem orderItem = (OrderItem) products.stream().map(product -> OrderItem.builder()
-//                    .order(order)
-//                    .product(product)
-//                    .price(product.getPrice())
-//                    .build()
-//        );
-//
-//        orderItem = (OrderItem) quantities.stream().map(q -> OrderItem.builder()
-//                .quantity(q)
-//        );
-//
-//        order = Order.builder().items(orderItem).build();
+        Map<Long, Integer> map = new HashMap<>();
+        for (Long pid: productIds){
+            for(int quantity : quantities){
+                map.put(pid, quantity);
+            }
+        }
 
-        return null;
+        List<OrderItem> orderItems = map.keySet().stream().map(id -> {
+                    Product product = productRepository.findById(id).orElse(null);
+                    return OrderItem.builder()
+                            .order(order)
+                            .product(product)
+                            .quantity(map.get(id))
+                            .build();
+                }
+        ).toList();
+
+        orderItems.forEach(order::addItem);
+        orderRepository.save(order);
+
+        return order;
     }
 
     /**
@@ -250,6 +253,7 @@ public class OrderService {
      * - 방법: 주문 저장 후 ApplicationEventPublisher 를 통해 OrderCreatedEvent 를 발행하세요.
      * - 구현: InventoryEventListener 에서 이벤트를 구독하여 재고를 처리하도록 수정합니다.
      */
+
     public Order placeOrderWithEvent(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
         // 1. 주문 엔티티 생성 및 저장
         Order order = Order.builder()
