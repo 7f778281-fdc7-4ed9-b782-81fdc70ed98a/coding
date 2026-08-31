@@ -3,7 +3,9 @@ package com.seowon.coding.domain.model;
 
 import lombok.Builder;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 class PermissionChecker {
 
@@ -19,6 +21,13 @@ class PermissionChecker {
             List<UserGroup> groups,
             List<Policy> policies
     ) {
+        // id가 검증된 User 목록
+        List<User> authUsers = users.stream().filter(user -> user.id.equals(userId)).toList();
+
+        for(User authUser : authUsers) {
+
+        }
+
         for (User user : users) {
             if (user.id.equals(userId)) {
                 for (String groupId : user.groupIds) {
