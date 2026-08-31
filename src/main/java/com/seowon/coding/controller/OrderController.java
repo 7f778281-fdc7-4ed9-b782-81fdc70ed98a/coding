@@ -1,8 +1,8 @@
 package com.seowon.coding.controller;
 
 import com.seowon.coding.domain.dto.CreateOrderDto;
-import com.seowon.coding.domain.dto.ProductDto;
 import com.seowon.coding.domain.model.Order;
+import com.seowon.coding.service.OrderProduct;
 import com.seowon.coding.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -75,9 +75,9 @@ public class OrderController {
         List<Long> productIds = new ArrayList<>();
         List<Integer> quantities = new ArrayList<>();
 
-        for(ProductDto productDto : dto.products()) {
-            productIds.add(productDto.productId());
-            quantities.add(productDto.quantity());
+        for(OrderProduct orderProduct : dto.products()) {
+            productIds.add(orderProduct.getProductId());
+            quantities.add(orderProduct.getQuantity());
         }
 
         Order result = orderService.placeOrder(dto.customerName(), dto.customerEmail(), productIds, quantities);

@@ -1,8 +1,10 @@
 package com.seowon.coding.domain.dto;
 
+import com.seowon.coding.service.OrderProduct;
+
 import java.util.List;
 
-public record CreateOrderDto(String customerName, String customerEmail, List<ProductDto> products){
+public record CreateOrderDto(String customerName, String customerEmail, List<OrderProduct> products){
 
 }
 
