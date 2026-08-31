@@ -37,7 +37,28 @@ public class Order {
     private List<OrderItem> items = new ArrayList<>();
     
     private BigDecimal totalAmount;
-    
+
+    public Order(String customerName, String customerEmail, OrderStatus status, LocalDateTime orderDate) {
+        this.customerName = customerName;
+        this.customerEmail = customerEmail;
+        this.status = status;
+        this.orderDate = orderDate;
+        this.items = new ArrayList<>();
+    }
+
+    public static Order createOrder(
+            String customerName,
+            String customerEmail,
+            LocalDateTime orderDate
+    ){
+        return new Order(
+                customerName,
+                customerEmail,
+                OrderStatus.PENDING,
+                orderDate
+        );
+    }
+
     // Business logic
     public void addItem(OrderItem item) {
         items.add(item);

@@ -30,7 +30,25 @@ public class OrderItem {
     private int quantity;
     
     private BigDecimal price; // Price at the time of order
-    
+
+    public OrderItem(Order order, Product product, int quantity, BigDecimal price) {
+        this.order = order;
+        this.product = product;
+        this.quantity = quantity;
+        this.price = price;
+    }
+
+    public static OrderItem createOrderItem(Order order, Product product, int quantity, BigDecimal price) {
+        OrderItem orderItem = new OrderItem(
+                order,
+                product,
+                quantity,
+                price
+        );
+        orderItem.setPrice(orderItem.getSubtotal());
+        return orderItem;
+    }
+
     // Business logic
     public BigDecimal getSubtotal() {
         return price.multiply(BigDecimal.valueOf(quantity));

@@ -1,12 +1,15 @@
 package com.seowon.coding.controller;
 
 import com.seowon.coding.domain.model.Order;
+import com.seowon.coding.dto.request.OrderCreateRequest;
 import com.seowon.coding.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.List;
 
 @RestController
@@ -66,5 +69,25 @@ public class OrderController {
      *   ]
      * }
      */
-    //
+
+    @PostMapping("")
+    public ResponseEntity<Void> createOrder(@RequestBody OrderCreateRequest request) {
+        Order order = orderService.placeOrder(
+                request.getCustomerName(),
+                request.getCustomerEmail(),
+                request.getProductIds(),
+                request.getQuantities()
+        );
+
+        URI uri = null;
+        try {
+            uri = new URI("/api/orders/" + order.getId());
+        } catch (URISyntaxException e) {
+            throw new RuntimeException(e);
+        }
+
+        return ResponseEntity.created(uri).build();
+    }
+
+
 }
