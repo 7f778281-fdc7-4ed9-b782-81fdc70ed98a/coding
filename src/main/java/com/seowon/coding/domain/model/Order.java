@@ -71,6 +71,17 @@ public class Order {
                 .map(OrderItem::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
+
+    public void addAmount(BigDecimal price) {
+        this.totalAmount.add(price);
+    }
+
+    public void checkOutOrder(String couponCode) {
+        BigDecimal shipping = this.totalAmount.compareTo(new BigDecimal("100.00")) >= 0 ? BigDecimal.ZERO : new BigDecimal("5.00");
+        BigDecimal discount = (couponCode != null && couponCode.startsWith("SALE")) ? new BigDecimal("10.00") : BigDecimal.ZERO;
+        this.totalAmount.add(shipping).subtract(discount);
+        markAsProcessing();
+    }
     
     public void markAsProcessing() {
         this.status = OrderStatus.PROCESSING;

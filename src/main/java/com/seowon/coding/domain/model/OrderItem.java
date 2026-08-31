@@ -30,6 +30,22 @@ public class OrderItem {
     private int quantity;
     
     private BigDecimal price; // Price at the time of order
+
+    static public OrderItem createOrderItem(Order order, Product product, int quantity, BigDecimal price) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("quantity must be positive: " + quantity);
+        }
+        if (product.getStockQuantity() < quantity) {
+            throw new IllegalStateException("insufficient stock for product " + quantity);
+        }
+
+        return OrderItem.builder()
+                .order(order)
+                .product(product)
+                .quantity(quantity)
+                .price(price)
+                .build();
+    }
     
     // Business logic
     public BigDecimal getSubtotal() {
