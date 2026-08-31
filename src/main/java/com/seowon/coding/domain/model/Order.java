@@ -37,6 +37,21 @@ public class Order {
     private List<OrderItem> items = new ArrayList<>();
     
     private BigDecimal totalAmount;
+
+    // Create Order Obj
+    static public Order createOrder(String customerName, String customerEmail, OrderStatus status, LocalDateTime orderDate, BigDecimal totalAmount) {
+        if (customerName == null || customerEmail == null) {
+            throw new IllegalArgumentException("customer info required");
+        }
+
+        return Order.builder()
+                .customerName(customerName)
+                .customerEmail(customerEmail)
+                .status(status)
+                .orderDate(orderDate)
+                .totalAmount(totalAmount)
+                .build();
+    }
     
     // Business logic
     public void addItem(OrderItem item) {

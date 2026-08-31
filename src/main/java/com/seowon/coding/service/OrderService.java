@@ -69,16 +69,9 @@ public class OrderService {
      * placeOrder 메소드의 시그니처는 변경하지 않은 채 구현하세요.
      */
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
-        if (customerName == null || customerEmail == null) {
-            throw new IllegalArgumentException("customer info required");
-        }
-        if (productIds == null || productIds.isEmpty() || quantities == null || quantities.isEmpty()) {
-            throw new IllegalArgumentException("orderReqs invalid");
-        }
-
         // 새 Order 생성
-        Order order = new Order(null, customerName, customerEmail, OrderStatus.PENDING,
-                LocalDateTime.now(), new ArrayList<>(), BigDecimal.ZERO);
+        Order order = Order.createOrder(customerName, customerEmail, OrderStatus.PENDING, LocalDateTime.now(), BigDecimal.ZERO);
+
         // Order 저장
         orderRepository.save(order);
 
@@ -102,21 +95,11 @@ public class OrderService {
                                String customerEmail,
                                List<OrderProduct> orderProducts,
                                String couponCode) {
-        if (customerName == null || customerEmail == null) {
-            throw new IllegalArgumentException("customer info required");
-        }
         if (orderProducts == null || orderProducts.isEmpty()) {
             throw new IllegalArgumentException("orderReqs invalid");
         }
 
-        Order order = Order.builder()
-                .customerName(customerName)
-                .customerEmail(customerEmail)
-                .status(Order.OrderStatus.PENDING)
-                .orderDate(LocalDateTime.now())
-                .items(new ArrayList<>())
-                .totalAmount(BigDecimal.ZERO)
-                .build();
+        Order order = Order.createOrder(customerName, customerEmail, OrderStatus.PENDING, LocalDateTime.now(), BigDecimal.ZERO);
 
 
         BigDecimal subtotal = BigDecimal.ZERO;
