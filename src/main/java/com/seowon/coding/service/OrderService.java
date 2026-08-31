@@ -1,5 +1,6 @@
 package com.seowon.coding.service;
 
+import com.seowon.coding.controller.dto.request.ProductItem;
 import com.seowon.coding.domain.model.Order;
 import com.seowon.coding.domain.model.OrderItem;
 import com.seowon.coding.domain.model.ProcessingStatus;
@@ -7,8 +8,10 @@ import com.seowon.coding.domain.model.Product;
 import com.seowon.coding.domain.repository.OrderRepository;
 import com.seowon.coding.domain.repository.ProcessingStatusRepository;
 import com.seowon.coding.domain.repository.ProductRepository;
+import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,6 +71,21 @@ public class OrderService {
      * placeOrder 메소드의 시그니처는 변경하지 않은 채 구현하세요.
      */
     public Order placeOrder(String customerName, String customerEmail, List<Long> productIds, List<Integer> quantities) {
+
+//        Order order = Order.builder()
+//            .customerName(customerName)
+//            .customerEmail(customerEmail)
+//            .status(Order.OrderStatus.PROCESSING)
+//            .build();
+//
+//        List<Product> products = productRepository.findAllById(productIds);
+//        OrderItem orderItem = (OrderItem) products.stream().map(product -> {
+//            return OrderItem.builder()
+//                    .order(order)
+//                    .product(product)
+//                    .
+//        });
+
         return null;
     }
 
@@ -169,7 +187,8 @@ public class OrderService {
     }
 
     // 오래 걸리는 작업 이라는 가정 시뮬레이션
-    private void someHeavyOperation() throws InterruptedException {
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void someHeavyOperation() throws InterruptedException {
         TimeUnit.SECONDS.sleep(1);
     }
 
