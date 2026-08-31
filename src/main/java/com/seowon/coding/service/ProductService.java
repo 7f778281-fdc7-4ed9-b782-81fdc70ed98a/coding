@@ -17,6 +17,7 @@ import java.util.Optional;
 public class ProductService {
     
     private final ProductRepository productRepository;
+    private final ExtendPolicy extendPolicy;
     
     @Transactional(readOnly = true)
     public List<Product> getAllProducts() {
@@ -73,12 +74,11 @@ public class ProductService {
             Product p = productRepository.findById(id)
                     .orElseThrow(() -> new IllegalArgumentException("Product not found: " + id));
 
-            double base = p.getPrice() == null ? 0.0 : p.getPrice().doubleValue();
-            double changed = base + (base * (percentage / 100.0));
+            double changed = p.changePrice(percentage);
             if (includeTax) {
-                changed = changed * 1.1;
+                changed = extendPolicy.taxPolicy(changed);
             }
-            BigDecimal newPrice = BigDecimal.valueOf(changed).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal newPrice = extendPolicy.scaleHalfUpPolicy(changed);
             p.setPrice(newPrice);
             productRepository.save(p);
         }

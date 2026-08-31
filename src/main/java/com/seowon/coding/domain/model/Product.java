@@ -54,4 +54,9 @@ public class Product {
         }
         stockQuantity += quantity;
     }
+
+    public double changePrice(double percentage) {
+        double base = this.price == null ? 0.0 : this.price.doubleValue();
+        return changed = base + (base * (percentage / 100.0));
+    }
 }
