@@ -38,12 +38,13 @@ public class Order {
     
     private BigDecimal totalAmount;
 
-    public Order(String customerName, String customerEmail, OrderStatus status, LocalDateTime orderDate) {
+    public Order(String customerName, String customerEmail, OrderStatus status, LocalDateTime orderDate, BigDecimal totalAmount) {
         this.customerName = customerName;
         this.customerEmail = customerEmail;
         this.status = status;
         this.orderDate = orderDate;
         this.items = new ArrayList<>();
+        this.totalAmount = totalAmount;
     }
 
     public static Order createOrder(
@@ -55,7 +56,8 @@ public class Order {
                 customerName,
                 customerEmail,
                 OrderStatus.PENDING,
-                orderDate
+                orderDate,
+                BigDecimal.ZERO
         );
     }
 

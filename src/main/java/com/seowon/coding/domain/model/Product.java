@@ -55,5 +55,9 @@ public class Product {
         stockQuantity += quantity;
     }
 
+    public BigDecimal getTotalPrice(int qty){
+        return getPrice().multiply(BigDecimal.valueOf(qty));
+    }
+
 
 }
