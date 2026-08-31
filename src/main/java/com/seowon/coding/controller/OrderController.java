@@ -1,9 +1,9 @@
 package com.seowon.coding.controller;
 
+import com.seowon.coding.controller.dto.CreateOrderRequestDto;
 import com.seowon.coding.domain.model.Order;
 import com.seowon.coding.service.OrderService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -67,4 +67,14 @@ public class OrderController {
      * }
      */
     //
+    @PostMapping("/create-order")
+    public ResponseEntity<Void> createOrder(@RequestBody CreateOrderRequestDto dto) {
+        try {
+            orderService.placeOrder(dto.customerName(), dto.customerEmail(),
+                    dto.getProductsIds(), dto.getQuantities());
+            return ResponseEntity.created(null).build();
+        } catch (RuntimeException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
 }
